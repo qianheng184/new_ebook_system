@@ -1,0 +1,314 @@
+   1<template>
+   2  <div class="home">
+   3    <!-- 顶部导航栏 -->
+   4    <el-header class="header">
+   5      <div class="header-content">
+   6        <div class="logo">
+   7          <h1>电子书阅读系统</h1>
+   8        </div>
+   9        <div class="nav">
+  10          <div class="nav-links">
+  11            <router-link to="/">首页</router-link>
+  12            <router-link to="/books">书库</router-link>
+  13            <router-link v-if="!isAuthenticated" to="/login">登录</router-link>
+  14            
+  15            <el-dropdown v-if="isAuthenticated">
+  16              <span class="user-info">
+  17                <el-avatar :size="32" :src="user?.avatar" />
+  18                {{ user?.username }}
+  19              </span>
+  20              <template #dropdown>
+  21                <el-dropdown-menu>
+  22                  <el-dropdown-item @click="handleLogout">退出登录</el-dropdown-item>
+  23                </el-dropdown-menu>
+  24              </template>
+  25            </el-dropdown>
+  26          </div>
+  27        </div>
+  28      </div>
+  29    </el-header>
+  30
+  31    <!-- 主要内容 -->
+  32    <el-main class="main-content">
+  33      <!-- 英雄区 -->
+  34      <section class="hero">
+  35        <div class="hero-inner">
+  36          <h2 class="hero-title">发现并开启你的下一本好书</h2>
+  37          <p class="hero-subtitle">支持书名 / 作者 / ISBN 搜索</p>
+  38          <div class="hero-search">
+  39            <el-input
+  40              v-model="searchKeyword"
+  41              placeholder="搜索图书..."
+  42              size="large"
+  43              class="hero-input"
+  44              @keyup.enter="handleSearch"
+  45            >
+  46              <template #append>
+  47                <el-button type="primary" size="large" @click="handleSearch">
+  48                  <el-icon><Search /></el-icon>
+  49                  搜索图书
+  50                </el-button>
+  51              </template>
+  52            </el-input>
+  53          </div>
+  54        </div>
+  55      </section>
+  56
+  57      <!-- 推荐书籍 -->
+  58      <section class="section">
+  59        <h2 class="section-title">热门推荐</h2>
+  60        <div v-if="featuredBooks.length > 0" class="books-grid">
+  61          <div 
+  62            v-for="book in featuredBooks" 
+  63            :key="book.id" 
+  64            class="book-card"
+  65            @click="goToBookDetail(book.id)"
+  66          >
+  67            <img :src="book.cover || defaultCover" :alt="book.title" class="book-cover" />
+  68            <div class="book-info">
+  69              <h3 class="book-title">{{ book.title }}</h3>
+  70              <p class="book-author">{{ book.author }}</p>
+  71              <p class="book-description">{{ book.description }}</p>
+  72            </div>
+  73          </div>
+  74        </div>
+  75        <el-empty v-else description="暂无推荐书籍" />
+  76      </section>
+  77
+  78      <!-- 分类浏览 -->
+  79      <section class="section">
+  80        <h2 class="section-title">分类浏览</h2>
+  81        <div class="categories">
+  82          <el-tag 
+  83            v-for="category in categories" 
+  84            :key="category.id" 
+  85            class="category-tag"
+  86            @click="goToCategory(category.id)"
+  87          >
+  88            {{ category.name }}
+  89          </el-tag>
+  90        </div>
+  91      </section>
+  92    </el-main>
+  93  </div>
+  94</template>
+  95
+  96<script setup>
+  97import { ref, onMounted, computed } from 'vue'
+  98import defaultCover from '@/assets/placeholder-cover.svg'
+  99import { useRouter } from 'vue-router'
+ 100import { useAuthStore } from '@/stores/auth'
+ 101import { useBooksStore } from '@/stores/books'
+ 102
+ 103const router = useRouter()
+ 104const authStore = useAuthStore()
+ 105const booksStore = useBooksStore()
+ 106
+ 107const searchKeyword = ref('')
+ 108
+ 109const isAuthenticated = computed(() => authStore.isAuthenticated)
+ 110const user = computed(() => authStore.user)
+ 111const featuredBooks = computed(() => booksStore.books.slice(0, 6))
+ 112const categories = computed(() => booksStore.categories)
+ 113
+ 114const handleSearch = () => {
+ 115  if (searchKeyword.value.trim()) {
+ 116    router.push({
+ 117      path: '/search',
+ 118      query: { q: searchKeyword.value }
+ 119    })
+ 120  }
+ 121}
+ 122
+ 123const goToBookDetail = (bookId) => {
+ 124  router.push(`/book/${bookId}`)
+ 125}
+ 126
+ 127const goToCategory = (categoryId) => {
+ 128  router.push({
+ 129    path: '/books',
+ 130    query: { category: categoryId }
+ 131  })
+ 132}
+ 133
+ 134const handleLogout = async () => {
+ 135  await authStore.logoutUser()
+ 136  router.push('/')
+ 137}
+ 138
+ 139onMounted(async () => {
+ 140  try {
+ 141    await booksStore.fetchBooks({ page_size: 12 })
+ 142    await booksStore.fetchCategories()
+ 143  } catch {}
+ 144})
+ 145</script>
+ 146
+ 147<style scoped>
+ 148.home {
+ 149  min-height: 100vh;
+ 150  background: #f8f9fa;
+ 151}
+ 152
+ 153.header {
+ 154  background: rgba(255, 255, 255, 0.95);
+ 155  backdrop-filter: blur(10px);
+ 156  border-bottom: 1px solid #e4e7ed;
+ 157}
+ 158
+ 159.header-content {
+ 160  max-width: 1200px;
+ 161  margin: 0 auto;
+ 162  display: flex;
+ 163  justify-content: space-between;
+ 164  align-items: center;
+ 165  padding: 0 20px;
+ 166}
+ 167
+ 168.logo h1 {
+ 169  color: #409eff;
+ 170  margin: 0;
+ 171}
+ 172
+ 173.nav {
+ 174  display: flex;
+ 175  align-items: center;
+ 176  gap: 20px;
+ 177}
+ 178
+ 179/* 头部不再显示搜索框 */
+ 180
+ 181.nav-links {
+ 182  display: flex;
+ 183  align-items: center;
+ 184  gap: 20px;
+ 185}
+ 186
+ 187.nav-links a {
+ 188  text-decoration: none;
+ 189  color: #606266;
+ 190  transition: color 0.3s;
+ 191}
+ 192
+ 193.nav-links a:hover {
+ 194  color: #409eff;
+ 195}
+ 196
+ 197.user-info {
+ 198  display: flex;
+ 199  align-items: center;
+ 200  gap: 8px;
+ 201  cursor: pointer;
+ 202}
+ 203
+ 204.main-content {
+ 205  max-width: 1200px;
+ 206  margin: 0 auto;
+ 207  padding: 20px;
+ 208}
+ 209
+ 210/* 英雄区 */
+ 211.hero {
+ 212  background: linear-gradient(135deg, #4da3ff 0%, #7a6bf7 100%);
+ 213  border-radius: 12px;
+ 214  padding: 48px 24px;
+ 215  margin-bottom: 24px;
+ 216  color: white;
+ 217}
+ 218
+ 219.hero-inner {
+ 220  max-width: 860px;
+ 221  margin: 0 auto;
+ 222  text-align: center;
+ 223}
+ 224
+ 225.hero-title {
+ 226  font-size: 32px;
+ 227  font-weight: 700;
+ 228  margin-bottom: 8px;
+ 229}
+ 230
+ 231.hero-subtitle {
+ 232  opacity: 0.9;
+ 233  margin-bottom: 20px;
+ 234}
+ 235
+ 236.hero-input {
+ 237  width: min(720px, 100%);
+ 238}
+ 239
+ 240.section {
+ 241  margin: 40px 0;
+ 242}
+ 243
+ 244.section-title {
+ 245  font-size: 24px;
+ 246  color: #303133;
+ 247  margin-bottom: 20px;
+ 248}
+ 249
+ 250.books-grid {
+ 251  display: grid;
+ 252  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+ 253  gap: 20px;
+ 254}
+ 255
+ 256.book-card {
+ 257  background: white;
+ 258  border-radius: 8px;
+ 259  padding: 16px;
+ 260  cursor: pointer;
+ 261  transition: transform 0.3s, box-shadow 0.3s;
+ 262}
+ 263
+ 264.book-card:hover {
+ 265  transform: translateY(-4px);
+ 266  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+ 267}
+ 268
+ 269.book-cover {
+ 270  width: 100%;
+ 271  height: 200px;
+ 272  object-fit: cover;
+ 273  border-radius: 4px;
+ 274  margin-bottom: 12px;
+ 275}
+ 276
+ 277.book-title {
+ 278  font-size: 16px;
+ 279  font-weight: bold;
+ 280  margin-bottom: 8px;
+ 281}
+ 282
+ 283.book-author {
+ 284  color: #909399;
+ 285  font-size: 14px;
+ 286  margin-bottom: 8px;
+ 287}
+ 288
+ 289.book-description {
+ 290  color: #606266;
+ 291  font-size: 12px;
+ 292  line-height: 1.4;
+ 293  display: -webkit-box;
+ 294  -webkit-line-clamp: 3;
+ 295  -webkit-box-orient: vertical;
+ 296  overflow: hidden;
+ 297}
+ 298
+ 299.categories {
+ 300  display: flex;
+ 301  flex-wrap: wrap;
+ 302  gap: 10px;
+ 303}
+ 304
+ 305.category-tag {
+ 306  cursor: pointer;
+ 307  transition: transform 0.3s;
+ 308}
+ 309
+ 310.category-tag:hover {
+ 311  transform: scale(1.05);
+ 312}
+ 313</style>
+
